@@ -107,15 +107,23 @@ dd{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 #wish .btn:disabled{background:#a07d8e;box-shadow:0 5px 0 #7d5e6d;cursor:default}
 #left{font-size:14px;font-weight:500;justify-self:end}
 #said{font-weight:700;min-height:1.55em}
-#wall{height:min(600px,80svh);overflow-y:auto;overflow-anchor:none;scrollbar-width:none;position:relative;padding:14px 12px;border-radius:34px;background:linear-gradient(#ff9fb8,#ffb9c9 45%,#ffdcd3);list-style:none;margin:0}
-#wall::-webkit-scrollbar{display:none}
-#wall li{display:flow-root;position:relative;isolation:isolate;border:0;padding:38px 40px 60px;text-align:center}
+#wall{height:660px;position:relative;list-style:none;margin:0;padding:0}
+#wall li{position:absolute;isolation:isolate;padding:38px 38px 60px;text-align:center;opacity:0;transform:translateY(26px) scale(.86);transition:opacity 1s,transform 1.2s cubic-bezier(.2,.8,.3,1)}
+#wall li.up{opacity:1;transform:none}
+#wall li.gone{opacity:0;transform:translateY(-26px) scale(.94);transition-timing-function:ease-in}
 #wall li>svg{position:absolute;left:0;top:0;z-index:-1;overflow:visible;pointer-events:none}
 #wall p{white-space:pre-line;overflow-wrap:anywhere;font-size:18px;line-height:1.45}
 #wall footer{all:unset;display:block;margin-top:8px;font-size:15px;overflow-wrap:anywhere}
 #wall footer b{font-size:17px;line-height:1.3;margin-right:8px}
-@media(max-width:760px){#wall li{padding:36px 32px 58px}#wall p{font-size:17px}}
-#wall .none{font-size:19px;font-weight:600;padding-block:120px}
+@media(max-width:760px){#wall{height:620px}#wall li{padding:36px 30px 58px}#wall p{font-size:17px}}
+#wall .none{inset:0;opacity:1;transform:none;font-size:19px;font-weight:600;padding-top:120px}
+#all{margin:14px auto 0;display:flex}#all[hidden]{display:none}
+#every{background:#fff;color:var(--ink);border-radius:28px;width:min(560px,92vw);max-height:86vh;padding:24px}
+#every ul{list-style:none;margin:18px 0;padding:0}
+#every li{border-top:3px dotted #f0547f;padding:14px 0}
+#every p{white-space:pre-line;overflow-wrap:anywhere}
+#every span{overflow-wrap:anywhere}#every b{margin-right:8px}
+#every form{position:sticky;bottom:-24px;margin:0 -24px -24px;padding:14px;background:#fff}
 body:has(#wish :is(input,select,textarea):focus) #angel{visibility:hidden}
 
 /* share */
@@ -300,7 +308,10 @@ footer .hee{color:var(--gold)}
       <p class="note" style="margin:0">Everyone who visits this page can read your name and wish.</p>
     </form>
   </div>
-  <ul id="wall" tabindex="0" aria-label="Wishes for Eva"></ul>
+  <div>
+    <ul id="wall" aria-label="Wishes for Eva"></ul>
+    <button class="btn alt" id="all" hidden>Read all the wishes</button>
+  </div>
 </div></section>
 
 <section id="venue"><div class="in">
@@ -321,6 +332,7 @@ footer .hee{color:var(--gold)}
   </div>
   <button id="info" aria-label="Sound credits"><span>i</span></button>
 </footer>
+<dialog id="every"><h2 style="font-size:32px">Wishes for Eva</h2><ul></ul><form method="dialog"><button class="btn">Close</button></form></dialog>
 <dialog id="credit"><form method="dialog"><p>Giggles: "Child Laughing (wav file)" by <a href="https://freesound.org/people/OBXJohn/sounds/242932/" target="_blank" rel="noopener">OBXJohn on Freesound</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and raised in pitch.</p><button class="btn">Close</button></form></dialog>
 
 <div id="angel" aria-hidden="true"></div>
@@ -456,7 +468,7 @@ $('#open').onclick=()=>{
 
 /* ---------- wishes ---------- */
 const wall=$('#wall'),wf=$('#wish'),said=$('#said'),send=$('#send'),link=WISHES_LINK.trim();
-let shown='',wid='',hold=0,pos=0;
+let shown='',wid='';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 /* a cloud drawn around the words, whatever their length: puffs of uneven size along each side, then two little bubbles */
@@ -468,26 +480,44 @@ const puff=li=>{const W=li.offsetWidth,H=li.offsetHeight-24,m=17,R=34,v=li._v,g=
  g.setAttribute('width',W);g.setAttribute('height',H);
  g.innerHTML=`<g fill="${li._c}" ${mine}><path d="${d}z"/><circle cx="${tx}" cy="${H+9}" r="9"/><circle cx="${tx+s*17}" cy="${H+20}" r="5"/></g>`};
 /* guests' words go in with textContent, so they can never act as code */
-let turn=0;
-const cloud=(w,mine)=>{const li=document.createElement('li'),p=document.createElement('p'),f=document.createElement('footer'),b=document.createElement('b');
- p.textContent=w.wish;b.textContent=w.name;f.append(b,w.relation);
- li._v=Array.from({length:23},()=>rnd(.7,1.35));li._left=turn%2;li._mine=mine;li._c=['#fff','#fff','#fff6d6'][turn++%3];
- const wide=rnd(wall.clientWidth<420?94:82,100);li.style.width=wide+'%';li.style.marginLeft=rnd(0,100-wide)+'%';
- li.append(document.createElementNS('http://www.w3.org/2000/svg','svg'),p,f);return li};
-const items=()=>[...wall.children].filter(l=>l._k);
-/* somewhere random among the clouds still waiting below, so nothing jumps while it is being read */
-const later=li=>{const end=wall.scrollTop+wall.clientHeight,w=items().filter(l=>l!==li&&l.offsetTop>end),i=Math.floor(rnd(0,w.length+1));wall.insertBefore(li,w[i]||null)};
-const draw=(list,mine)=>{
- const seen={},want=new Map(list.map(w=>{const k=JSON.stringify(w);seen[k]=(seen[k]||0)+1;return[k+seen[k],w]}));
- const fresh=!items().length;let own=null;shown='yes';
- for(const l of[...wall.children])if(!l._k)l.remove();else if(!want.has(l._k)){const h=l.offsetTop<wall.scrollTop?l.offsetHeight:0;l.remove();wall.scrollTop-=h;pos=wall.scrollTop}
- const have=new Set(items().map(l=>l._k)),add=[...want].filter(([k])=>!have.has(k));
- if(mine)own=add.find(([,w])=>w.name===mine.name&&w.wish.trim()===mine.wish)||null;
- add.sort(()=>Math.random()-.5).forEach(e=>{const li=cloud(e[1],e===own);li._k=e[0];
-  if(e===own)wall.prepend(li);else if(fresh)wall.append(li);else later(li);puff(li)});
- if(!list.length)note('Be the first to leave Eva a wish.');
- if(own){wall.scrollTop=pos=0;hold=performance.now()+7000;wall.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})}};
-const refit=new ResizeObserver(()=>items().forEach(puff));refit.observe(wall);document.fonts?.ready.then(()=>items().forEach(puff));
+const words=(li,w)=>{const p=document.createElement('p'),f=document.createElement('footer'),b=document.createElement('b'),n=w.wish.split(/\n+/);
+ p.textContent=n.length>6?n.join(' '):n.join('\n');b.textContent=w.name;f.append(b,w.relation);li.append(p,f);return li};
+/* Clouds: each wish fades in somewhere free, stays long enough to read, fades out, and the next comes up somewhere else.
+   Resting the mouse on a cloud, or tapping it, keeps it there. */
+let turn=0,all=[],bag=[],live=[],own=null,wait=0,seen=false,lastAt=null,known=null;
+const key=w=>JSON.stringify(w);
+const nextWish=()=>{const up=new Set(live.map(l=>l._k));bag=bag.filter(w=>!up.has(key(w)));
+ if(!bag.length)bag=all.filter(w=>!up.has(key(w))).sort(()=>Math.random()-.5);return bag[0]};
+const place=(w,mine)=>{const W=wall.clientWidth,H=wall.clientHeight,n=w.wish.length,li=words(document.createElement('li'),w);
+ li.prepend(document.createElementNS('http://www.w3.org/2000/svg','svg'));li.setAttribute('aria-hidden','true');
+ li._k=key(w);li._v=Array.from({length:23},()=>rnd(.7,1.35));li._left=Math.random()<.5;li._mine=mine;li._c=['#fff','#fff','#ffe6e0'][turn%3];
+ li.style.width=Math.min(W,(n>240?W*.94:n>110?Math.max(300,W*.62):250)+rnd(0,36))+'px';wall.append(li);
+ const w0=li.offsetWidth,h0=li.offsetHeight;let best=null,score=-1,ok=0;
+ for(let i=0;i<90&&ok<7;i++){const x=rnd(0,W-w0),y=rnd(0,Math.max(0,H-h0));
+  if(live.some(l=>x<l._x+l._w+4&&x+w0+4>l._x&&y<l._y+l._h&&y+h0>l._y))continue;
+  ok++;const d=lastAt?Math.hypot(x+w0/2-lastAt[0],y+h0/2-lastAt[1]):1;if(d>score){score=d;best=[x,y]}}
+ if(!best){li.remove();return false}
+ [li._x,li._y]=best;li._w=w0;li._h=h0;lastAt=[li._x+w0/2,li._y+h0/2];li.style.left=li._x+'px';li.style.top=li._y+'px';puff(li);
+ li._life=still?1e9:(mine?9000:4500)+n*55;
+ li.onpointerenter=e=>{if(e.pointerType==='mouse')li._held=true};li.onpointerleave=()=>li._held=false;li.onclick=()=>li._life=Math.max(li._life,12000);
+ live.push(li);turn++;void li.offsetWidth;li.classList.add('up');return true};
+const fade=li=>{li.classList.replace('up','gone');live=live.filter(l=>l!==li);setTimeout(()=>li.remove(),1300)};
+const beat=()=>{if(!all.length||!seen||document.hidden)return;
+ for(const l of[...live])if(!l._held&&(l._life-=250)<=0){fade(l);wait=Math.max(wait,1100)}
+ if((wait-=250)>0)return;
+ if(own){const w=own;own=null;if(place(w,true))wait=2500;return}
+ if(live.length>=(wall.clientWidth<420?2:3))return;
+ const w=nextWish();if(w&&place(w,false)){bag.shift();wait=still?0:rnd(1200,2400)}};
+setInterval(beat,250);
+const watch=new IntersectionObserver(e=>seen=e.at(-1).isIntersecting,{rootMargin:'-60px'});watch.observe(wall);
+const draw=(list,mine)=>{shown='yes';all=list;const keys=new Set(list.map(key));
+ $$('.none',wall).forEach(n=>n.remove());bag=bag.filter(w=>keys.has(key(w)));live.filter(l=>!keys.has(l._k)).forEach(fade);
+ if(known)bag.unshift(...list.filter(w=>!known.has(key(w))));known=keys;
+ $('#all').hidden=!list.length;if(!list.length){note('Be the first to leave Eva a wish.');return}
+ if(mine){own=list.find(w=>w.name===mine.name&&w.wish.trim()===mine.wish)||null;
+  if(own){bag=bag.filter(w=>key(w)!==key(own));live.forEach(fade);wait=700;wall.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'})}}};
+$('#all').onclick=()=>{$('#every ul').replaceChildren(...all.map(w=>{const li=document.createElement('li'),p=document.createElement('p'),b=document.createElement('b'),s=document.createElement('span');p.textContent=w.wish;b.textContent=w.name;s.append(b,w.relation);li.append(p,s);return li}));$('#every').showModal();$('#every').scrollTop=0};
+let wide=wall.clientWidth;const refit=new ResizeObserver(()=>{if(Math.abs(wall.clientWidth-wide)<5)return;wide=wall.clientWidth;live.forEach(fade)});refit.observe(wall);
 const note=t=>{const li=document.createElement('li');li.className='none';li.textContent=t;wall.replaceChildren(li)};
 const ask=async o=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);try{const r=await fetch(link,{...o,signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
 const load=async mine=>{try{const d=await ask({});if(!d.ok)throw 0;draw(d.wishes,mine)}catch{if(!shown)note('The wishes could not load just now. Please try again in a little while.')}};
@@ -505,18 +535,6 @@ wf.onsubmit=async e=>{e.preventDefault();if(!link||send.disabled)return;
   $('#w-text').value='';$('#left').textContent='400 letters left';wid='';if(d.shown)await load({name,wish})}
  catch{said.textContent='Sorry, we could not confirm your wish was sent. Your words are still here, so please tap Send again.'}
  send.disabled=false};
-/* the wall drifts upward by itself and rests while someone is touching or reading it */
-for(const ev of['pointerdown','touchmove','wheel','keydown','pointermove'])wall.addEventListener(ev,()=>{hold=performance.now()+4000;pos=wall.scrollTop},{passive:true});
-let wl=0;const drift=t=>{const dt=Math.min(50,t-wl);wl=t;const max=wall.scrollHeight-wall.clientHeight;
- if(t<hold)pos=wall.scrollTop;
- else if(max>4){pos+=dt*.048;
-  /* a cloud that has floated off the top joins the ones below again at a random place */
-  const a=wall.firstElementChild,h=a.offsetHeight;
-  if(a._k&&pos>a.offsetTop+h&&max>h+40){later(a);pos-=h}
-  if(pos>=max+90){pos=0;hold=t+3500;wall.scrollTo({top:0,behavior:'smooth'})}else wall.scrollTop=Math.min(max,pos)}
- requestAnimationFrame(drift)};
-if(!still)requestAnimationFrame(drift);
-
 /* ---------- share on WhatsApp ----------
    Phones open their share menu with the card and the message. Elsewhere the link opens WhatsApp with the message only. */
 const wa=$('#wa'),waText=new URL(wa.href).searchParams.get('text');let card=null;
