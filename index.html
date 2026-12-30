@@ -5,6 +5,15 @@
 <title>Eva's dedication ceremony</title>
 <meta name="claude:search" content="A playful invitation page for baby Eva's Ceremony of Dedication, with the date, a countdown, the venue, the programme, photos, the parents' names and a wall where guests leave wishes. Guests tap to open it, music plays, and a cartoon angel flies around the page and tickles a cartoon baby who giggles. Pink sky, white clouds and puffy lettering. Also called a baby dedication or christening e-invite.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eva-celebrations.co.in/">
+<meta property="og:title" content="Eva's Ceremony of Dedication">
+<meta property="og:description" content="Friday 15 January 2027, 5:00 PM to 11:00 PM, Alanpark Farm Resort. Tap to open the invitation.">
+<meta property="og:image" content="https://eva-celebrations.co.in/img/invitation.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1748">
+<meta property="og:image:height" content="1240">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;500;600;700&family=Cherry+Bomb+One&display=swap">
 <style>
@@ -107,6 +116,12 @@ dd{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 #wall footer b{font-size:17px;line-height:1.3;margin-right:8px}
 #wall .none{background:none;text-align:center;align-self:center;font-size:19px;font-weight:600;padding-block:60px}
 body:has(#wish :is(input,select,textarea):focus) #angel{visibility:hidden}
+
+/* share */
+#share{margin:52px auto 0;max-width:520px}
+#share img{width:100%;border:8px solid #fff;border-radius:28px;margin-bottom:20px}
+#wa{background:#1f7a4d;box-shadow:0 5px 0 #0f4a2d;gap:10px}#wa:active{box-shadow:0 1px 0 #0f4a2d}
+#wa svg{width:26px;flex:none}
 
 /* venue */
 #venue{background:linear-gradient(#ffcf8a,#ff9f8f 60%,#f97f92);padding-bottom:0;overflow:clip;overflow-clip-margin:40px}
@@ -266,7 +281,7 @@ footer .hee{color:var(--gold)}
   <div>
     <h2>With love from Eva's parents</h2>
     <dl>
-      <div><dt>Father</dt><dd class="puff">Joyson Poly</dd></div>
+      <div><dt>Father</dt><dd class="puff">Joyson</dd></div>
       <div><dt>Mother</dt><dd class="puff">Dona</dd></div>
     </dl>
   </div>
@@ -301,6 +316,10 @@ footer .hee{color:var(--gold)}
   <h2>We would love to share this moment with you</h2>
   <p>Your presence will make this day even more beautiful!</p>
   <a class="btn" href="#wishes" style="margin-top:24px">Leave a wish for Eva</a>
+  <div id="share">
+    <img src="img/invitation.jpg" width="1748" height="1240" style="height:auto" loading="lazy" alt="Invitation card for Eva's Ceremony of Dedication, Friday 15 January, 5:00 PM to 11:00 PM, Alanpark Farm Resort">
+    <a class="btn" id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=%F0%9F%A4%8D%20%2AYou%27re%20invited%21%2A%20%F0%9F%A4%8D%0A%0AWith%20great%20joy%20in%20our%20hearts%2C%20we%20invite%20you%20and%20your%20family%20to%20our%20daughter%20%2AEva%27s%20Ceremony%20of%20Dedication%2A.%0A%0A%F0%9F%93%85%20%2AFriday%2C%2015%20January%202027%2A%0A%F0%9F%95%94%20%2A5%3A00%20PM%20to%2011%3A00%20PM%2A%0A%F0%9F%93%8D%20%2AAlanpark%20Farm%20Resort%2A%2C%20Attara%2C%20Edakkunnu%2C%20Keralam%20683577%0A%0AOpen%20Eva%27s%20invitation%20page%3A%0Ahttps%3A%2F%2Feva-celebrations.co.in%2F%0A%0AWith%20love%2C%0A%2AJoyson%20%26%20Dona%2A"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 20.500l1.300-4.300a9 9 0 1 1 3.300 3.200z"/><path d="M8.600 7.600c-.8 1-.6 2.600 1.300 4.700s3.900 3 5.300 2.300l.6-1.600-2-1.100-1 .9c-1-.4-1.900-1.300-2.300-2.300l.9-1-1-2z" fill="#fff" stroke="none"/></svg>Share on WhatsApp</a>
+  </div>
   <button id="info" aria-label="Sound credits"><span>i</span></button>
 </footer>
 <dialog id="credit"><form method="dialog"><p>Giggles: "Child Laughing (wav file)" by <a href="https://freesound.org/people/OBXJohn/sounds/242932/" target="_blank" rel="noopener">OBXJohn on Freesound</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Shortened and raised in pitch.</p><button class="btn">Close</button></form></dialog>
@@ -471,6 +490,16 @@ let wl=0;const drift=t=>{const dt=Math.min(50,t-wl);wl=t;const max=wall.scrollHe
  else if(max>4){pos+=dt*.028;if(pos>=max+90){pos=0;hold=t+3500;wall.scrollTo({top:0,behavior:'smooth'})}else wall.scrollTop=Math.min(max,pos)}
  requestAnimationFrame(drift)};
 if(!still)requestAnimationFrame(drift);
+
+/* ---------- share on WhatsApp ----------
+   Phones open their share menu with the card and the message. Elsewhere the link opens WhatsApp with the message only. */
+const wa=$('#wa'),waText=new URL(wa.href).searchParams.get('text');let card=null;
+if(navigator.canShare&&matchMedia('(pointer:coarse)').matches){
+ const near=new IntersectionObserver(async en=>{if(!en.some(x=>x.isIntersecting))return;near.disconnect();
+  try{const q=await fetch('img/invitation.jpg');if(!q.ok)throw 0;const f=new File([await q.blob()],'eva-invitation.jpg',{type:'image/jpeg'});if(navigator.canShare({files:[f],text:waText}))card=f}catch{}},{rootMargin:'1500px'});
+ near.observe(wa)}
+wa.onclick=async e=>{if(!card)return;e.preventDefault();
+ try{await navigator.share({files:[card],text:waText})}catch(x){if(x.name!=='AbortError')location.href=wa.href}};
 
 /* ---------- photos and address ---------- */
 $('#info').onclick=()=>$('#credit').showModal();
