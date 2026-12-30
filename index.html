@@ -108,9 +108,13 @@ dd{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 #left{font-size:14px;font-weight:500;justify-self:end}
 #said{font-weight:700;min-height:1.55em}
 #wall{height:660px;position:relative;list-style:none;margin:0;padding:0}
-#wall li{position:absolute;isolation:isolate;padding:38px 38px 60px;text-align:center;opacity:0;transform:translateY(26px) scale(.86);transition:opacity 1s,transform 1.2s cubic-bezier(.2,.8,.3,1)}
+#wall li{position:absolute;isolation:isolate;padding:38px 38px 60px;text-align:center;z-index:1;opacity:0;transform:scale(.1);transition:opacity .25s,transform .75s cubic-bezier(.2,1.7,.4,1)}
 #wall li.up{opacity:1;transform:none}
-#wall li.gone{opacity:0;transform:translateY(-26px) scale(.94);transition-timing-function:ease-in}
+#wall li.gone{opacity:0;transform:translateY(-22px) scale(.92);transition:opacity .7s ease-in,transform .7s ease-in}
+#wall .bit,#wall .glow,#wall .rays{position:absolute;left:0;top:0;pointer-events:none;display:block}
+#wall .bit{overflow:visible;z-index:0}
+#wall .glow{border-radius:50%;background:radial-gradient(circle,#fff 0 35%,#fff6c9 50%,#fff6c900 70%)}
+#wall .rays{border-radius:50%;background:repeating-conic-gradient(#fff 0 9deg,#fff0 9deg 24deg);-webkit-mask:radial-gradient(circle,#000 30%,#0000 70%);mask:radial-gradient(circle,#000 30%,#0000 70%)}
 #wall li>svg{position:absolute;left:0;top:0;z-index:-1;overflow:visible;pointer-events:none}
 #wall p{white-space:pre-line;overflow-wrap:anywhere;font-size:18px;line-height:1.45}
 #wall footer{all:unset;display:block;margin-top:8px;font-size:15px;overflow-wrap:anywhere}
@@ -482,12 +486,26 @@ const puff=li=>{const W=li.offsetWidth,H=li.offsetHeight-24,m=17,R=34,v=li._v,g=
 /* guests' words go in with textContent, so they can never act as code */
 const words=(li,w)=>{const p=document.createElement('p'),f=document.createElement('footer'),b=document.createElement('b'),n=w.wish.split(/\n+/);
  p.textContent=n.length>6?n.join(' '):n.join('\n');b.textContent=w.name;f.append(b,w.relation);li.append(p,f);return li};
-/* Clouds: each wish fades in somewhere free, stays long enough to read, fades out, and the next comes up somewhere else.
+/* the blast: a glow, turning rays of light, then stars and hearts flying out from behind the cloud */
+const SHAPES={star:'M10 0l2.900 6.600 7.100.7-5.300 4.800 1.500 7L10 15.500 3.800 19.100l1.500-7L0 7.300l7.100-.7z',heart:'M10 18.500C-7 7.500 4.500-3.500 10 4.200 15.500-3.500 27 7.500 10 18.500z'},TINT={star:['#ffc83d','#fff','#ffb01f'],heart:['#f0547f','#ff5c8d','#d6285c']};
+const bit=(kind,size)=>{const b=document.createElementNS('http://www.w3.org/2000/svg','svg');b.setAttribute('viewBox','0 0 20 20');b.setAttribute('class','bit');b.style.width=size+'px';b.innerHTML=`<path d="${SHAPES[kind]}" fill="${TINT[kind][Math.floor(rnd(0,3))]}"/>`;return b};
+const fly=(el,frames,o)=>{wall.append(el);el.animate(frames,{fill:'both',...o}).onfinish=()=>el.remove()};
+const blast=li=>{if(still)return;const cx=li._x+li._w/2,cy=li._y+(li._h-24)/2,big=Math.max(li._w,li._h),at=`translate(${cx}px,${cy}px) translate(-50%,-50%)`;
+ for(const c of['rays','glow']){const g=document.createElement('i');g.className=c;g.style.width=g.style.height=big*(c==='rays'?1.75:1.6)+'px';
+  fly(g,c==='rays'?[{opacity:0,transform:at+' scale(.1) rotate(0deg)'},{opacity:.95,transform:at+' scale(.85) rotate(20deg)',offset:.25},{opacity:0,transform:at+' scale(1.1) rotate(60deg)'}]:[{opacity:0,transform:at+' scale(.1)'},{opacity:1,transform:at+' scale(.9)',offset:.2},{opacity:0,transform:at+' scale(1.25)'}],{duration:c==='rays'?1900:1300,easing:'ease-out'})}
+ const n=wall.clientWidth<420?26:36;
+ for(let i=0;i<n;i++){const a=(i+rnd(-.35,.35))/n*Math.PI*2,k=i%2?'heart':'star',s=rnd(14,32),far=rnd(30,120),x=cx+Math.cos(a)*(li._w/2+far),y=cy+Math.sin(a)*(li._h/2+far*.8),r=rnd(-220,220)*(k==='heart'?.25:1);
+  const t=(X,Y,q,R)=>`translate(${X}px,${Y}px) translate(-50%,-50%) rotate(${R}deg) scale(${q})`;
+  fly(bit(k,s),[{opacity:1,transform:t(cx,cy,.2,0),easing:'cubic-bezier(.1,.8,.3,1)'},{opacity:1,transform:t(x,y,1.1,r*.7),offset:.45,easing:'ease-in'},{opacity:0,transform:t(x+rnd(-14,14),y+rnd(40,90),.6,r)}],{duration:rnd(1500,2500)})}};
+/* small hearts keep rising from a cloud while it is up */
+const love=li=>{if(still)return;const x=li._x+rnd(li._w*.12,li._w*.88),y=li._y+16;
+ fly(bit('heart',rnd(12,22)),[{opacity:0,transform:`translate(${x}px,${y}px) scale(.3)`},{opacity:1,transform:`translate(${x+rnd(-12,12)}px,${y-30}px) scale(1)`,offset:.3},{opacity:0,transform:`translate(${x+rnd(-26,26)}px,${y-105}px) scale(.8)`}],{duration:2000,easing:'ease-out'})};
+/* Clouds: one wish at a time bursts in somewhere at random, stays a few seconds, fades, and the next bursts in somewhere else.
    Resting the mouse on a cloud, or tapping it, keeps it there. */
-let turn=0,all=[],bag=[],live=[],own=null,wait=0,seen=false,lastAt=null,known=null;
+let turn=0,all=[],bag=[],live=[],own=null,wait=0,seen=false,lastAt=null,known=null,lastKey='',puffs=0;
 const key=w=>JSON.stringify(w);
 const nextWish=()=>{const up=new Set(live.map(l=>l._k));bag=bag.filter(w=>!up.has(key(w)));
- if(!bag.length)bag=all.filter(w=>!up.has(key(w))).sort(()=>Math.random()-.5);return bag[0]};
+ if(!bag.length){bag=all.filter(w=>!up.has(key(w))).sort(()=>Math.random()-.5);if(bag.length>1&&key(bag[0])===lastKey)bag.push(bag.shift())}return bag[0]};
 const place=(w,mine)=>{const W=wall.clientWidth,H=wall.clientHeight,n=w.wish.length,li=words(document.createElement('li'),w);
  li.prepend(document.createElementNS('http://www.w3.org/2000/svg','svg'));li.setAttribute('aria-hidden','true');
  li._k=key(w);li._v=Array.from({length:23},()=>rnd(.7,1.35));li._left=Math.random()<.5;li._mine=mine;li._c=['#fff','#fff','#ffe6e0'][turn%3];
@@ -498,16 +516,17 @@ const place=(w,mine)=>{const W=wall.clientWidth,H=wall.clientHeight,n=w.wish.len
   ok++;const d=lastAt?Math.hypot(x+w0/2-lastAt[0],y+h0/2-lastAt[1]):1;if(d>score){score=d;best=[x,y]}}
  if(!best){li.remove();return false}
  [li._x,li._y]=best;li._w=w0;li._h=h0;lastAt=[li._x+w0/2,li._y+h0/2];li.style.left=li._x+'px';li.style.top=li._y+'px';puff(li);
- li._life=still?1e9:(mine?9000:4500)+n*55;
+ li._life=still?1e9:mine?9000:Math.min(13000,3500+n*30);
  li.onpointerenter=e=>{if(e.pointerType==='mouse')li._held=true};li.onpointerleave=()=>li._held=false;li.onclick=()=>li._life=Math.max(li._life,12000);
- live.push(li);turn++;void li.offsetWidth;li.classList.add('up');return true};
-const fade=li=>{li.classList.replace('up','gone');live=live.filter(l=>l!==li);setTimeout(()=>li.remove(),1300)};
+ live.push(li);turn++;lastKey=li._k;blast(li);void li.offsetWidth;li.classList.add('up');return true};
+const fade=li=>{li.classList.replace('up','gone');live=live.filter(l=>l!==li);setTimeout(()=>li.remove(),800)};
 const beat=()=>{if(!all.length||!seen||document.hidden)return;
- for(const l of[...live])if(!l._held&&(l._life-=250)<=0){fade(l);wait=Math.max(wait,1100)}
+ for(const l of[...live])if(!l._held&&(l._life-=250)<=0){fade(l);wait=700}
+ if(live[0]&&++puffs%3===0)love(live[0]);
  if((wait-=250)>0)return;
- if(own){const w=own;own=null;if(place(w,true))wait=2500;return}
- if(live.length>=(wall.clientWidth<420?2:3))return;
- const w=nextWish();if(w&&place(w,false)){bag.shift();wait=still?0:rnd(1200,2400)}};
+ if(own){const w=own;own=null;if(place(w,true))wait=0;return}
+ if(live.length)return;
+ const w=nextWish();if(w&&place(w,false)){bag.shift();wait=0}};
 setInterval(beat,250);
 const watch=new IntersectionObserver(e=>seen=e.at(-1).isIntersecting,{rootMargin:'-60px'});watch.observe(wall);
 const draw=(list,mine)=>{shown='yes';all=list;const keys=new Set(list.map(key));
